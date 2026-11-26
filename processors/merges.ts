@@ -155,7 +155,7 @@ async function evaluateAndExecuteAfterDelay<TProps>(
 
 function evaluateConditions<TProps>(
     vm: TProps,
-    config: LogicOp<TProps>
+    config: LogicOp
 ): boolean {
     const vmAny = vm as any;
 

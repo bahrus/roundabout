@@ -169,5 +169,21 @@ Results:
 
 `npm run build` reports a TypeScript error in `processors/merges.ts(128,50)`: `Merge<any>` isn't assignable to `LogicOp<TProps, TProps>` (`ifAllOf`). I didn't touch that file. It's probably from the `types` submodule update. The build script ignores errors (`|| exit 0`), so the JS is still emitted.
 
+## Bruce's Response I
+
+Thanks for pointing out the typescript error.  Can you see if it is fixable, adjusting the types subfolder as needed, even if it is outside the roundabout folder?
 
 
+## AI Implementation Notes II
+
+**Fixed**, in roundabout only. The `types` folder didn't need changing.
+
+My guess above was wrong: the `types` submodule bump didn't cause it. `roundabout/types.d.ts` is identical in the old and new submodule commits, so the error was already there.
+
+**The cause.** In `processors/merges.ts`, `MergeState.config` is a `Merge`, which means `Merge<any>`, so its `ifAllOf` is `Keysh<any>`, which is `string | string[]`. `evaluateConditions<TProps>` asked for a `LogicOp<TProps>`, whose `ifAllOf` is `keyof TProps & string`. With `TProps` inferred from `vm`, a plain `string` doesn't fit.
+
+**The fix.** `evaluateConditions` now takes `config: LogicOp` (that is, `LogicOp<any>`). The function only reads properties through `vm as any`, so the type parameter on `config` was never checking anything.
+
+Result: `npm run build` reports no errors, and the emitted `processors/merges.js` is unchanged, since the change is type-only.
+
+Narrowing `Keysh` in `types` instead would have affected every package that uses `LogicOp`, for no gain here.
