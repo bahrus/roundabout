@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Data pipes - roundabout()</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+    <button id="btn" type="button">Shout</button>
+    <script type="module">
+        const target = document.getElementById('target');
+        try {
+            const { roundabout } = await import('../../index.js');
+            const { config, exercise, report } = await import('./shared.js');
+            const [vm] = await roundabout({
+                vm: { btn: document.getElementById('btn'), people: [{ name: 'Ada' }, { name: 'Bo' }], label: '' },
+                ...config
+            });
+            report(target, await exercise(vm));
+        } catch (error) {
+            target.setAttribute('mark', 'bad');
+            target.textContent = `✗ Error: ${error.message}`;
+        }
+    </script>
+</body>
+</html>

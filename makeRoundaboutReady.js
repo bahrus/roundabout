@@ -43,6 +43,10 @@ export async function makeRoundaboutReady(Constructor, config) {
     if (config.yields) {
         importPromises.push(import('./processors/yields.js').then(m => { modules.processYields = m.processYields; }));
     }
+    // Data pipes in assignOptions need assign-gingerly's dataPipes module before any sync assignFrom runs
+    if (config.assignOptions) {
+        importPromises.push(import('./utils/loadDataPipes.js').then(m => m.loadDataPipes(config.assignOptions)));
+    }
     await Promise.all(importPromises);
     // 3. Install getter/setters on the prototype
     const proto = Constructor.prototype;

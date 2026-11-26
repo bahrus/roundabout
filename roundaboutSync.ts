@@ -288,6 +288,13 @@ async function deferProcessorWiring(
 ): Promise<void> {
     const onChange = (key: string) => handlePropertyChange(key, vm[key]);
 
+    // Data pipes in assignOptions need assign-gingerly's dataPipes module before any sync assignFrom runs,
+    // so it loads before processors are wired (they're wired as their modules arrive, and may run at once)
+    if (options.assignOptions) {
+        const { loadDataPipes } = await import('./utils/loadDataPipes.js');
+        await loadDataPipes(options.assignOptions);
+    }
+
     const promises: Promise<void>[] = [];
 
     if (options.compacts) {

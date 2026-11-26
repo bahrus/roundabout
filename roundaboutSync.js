@@ -237,6 +237,12 @@ function processOptionsSync(vm, options, modules, handlePropertyChange, abortCon
 }
 async function deferProcessorWiring(vm, options, handlePropertyChange, abortController, infractions) {
     const onChange = (key) => handlePropertyChange(key, vm[key]);
+    // Data pipes in assignOptions need assign-gingerly's dataPipes module before any sync assignFrom runs,
+    // so it loads before processors are wired (they're wired as their modules arrive, and may run at once)
+    if (options.assignOptions) {
+        const { loadDataPipes } = await import('./utils/loadDataPipes.js');
+        await loadDataPipes(options.assignOptions);
+    }
     const promises = [];
     if (options.compacts) {
         promises.push(import('./processors/compacts.js').then(({ processCompacts }) => {

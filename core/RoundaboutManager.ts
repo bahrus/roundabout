@@ -19,6 +19,12 @@ export class RoundaboutManager<TProps = any, TActions = TProps, ETProps = TProps
     }
 
     async initialize(): Promise<[vm: TProps & TActions & RoundaboutReady, propagator: EventTarget]> {
+        // Step 0: Data pipes in assignOptions need assign-gingerly's dataPipes module before any sync assignFrom runs
+        if (this.options.assignOptions) {
+            const { loadDataPipes } = await import('../utils/loadDataPipes.js');
+            await loadDataPipes(this.options.assignOptions);
+        }
+
         // Step 1: Setup VM with RoundaboutReady interface
         await this.setupViewModel();
         

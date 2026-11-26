@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Data pipes - function pipes only</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+    <script type="module">
+        const target = document.getElementById('target');
+        try {
+            const { roundabout } = await import('../../index.js');
+            const [vm] = await roundabout({
+                vm: { people: [{ name: 'Ada' }, { name: 'Bo' }], label: '' },
+                assignOptions: {
+                    pipes: { list: people => people.map(p => p.name).join(', ') }
+                },
+                merges: [{ ifKeyIn: ['people'], assign: { label: '?.people?.list' } }]
+            });
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const ok = vm.label === 'Ada, Bo';
+            target.setAttribute('mark', ok ? 'good' : 'bad');
+            target.textContent = `${ok ? '✓' : '✗'} ${vm.label}`;
+        } catch (error) {
+            target.setAttribute('mark', 'bad');
+            target.textContent = `✗ Error: ${error.message}`;
+        }
+    </script>
+</body>
+</html>

@@ -14,6 +14,11 @@ export class RoundaboutManager {
         this.propagator = new EventTarget();
     }
     async initialize() {
+        // Step 0: Data pipes in assignOptions need assign-gingerly's dataPipes module before any sync assignFrom runs
+        if (this.options.assignOptions) {
+            const { loadDataPipes } = await import('../utils/loadDataPipes.js');
+            await loadDataPipes(this.options.assignOptions);
+        }
         // Step 1: Setup VM with RoundaboutReady interface
         await this.setupViewModel();
         // Step 2: Infer properties to monitor and setup propagator with getter/setters

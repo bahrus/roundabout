@@ -86,6 +86,13 @@ export async function makeRoundaboutReady<TProps = any, TActions = TProps, ETPro
         );
     }
 
+    // Data pipes in assignOptions need assign-gingerly's dataPipes module before any sync assignFrom runs
+    if (config.assignOptions) {
+        importPromises.push(
+            import('./utils/loadDataPipes.js').then(m => m.loadDataPipes(config.assignOptions))
+        );
+    }
+
     await Promise.all(importPromises);
 
     // 3. Install getter/setters on the prototype
