@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RoundaboutFeature starting values - set after whenDefined</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+    <sv-a id="el" sv-a-label="From attribute"></sv-a>
+    <script type="module">
+        const target = document.getElementById('target');
+        const { prepare, report, check, tick, frames } = await import('./element.js');
+        const failures = [];
+        try {
+
+            const define = await prepare('sv-a');
+            define();
+            await customElements.whenDefined('sv-a');
+            const el = document.getElementById('el');
+            check(failures, 'label from the attribute, before the handoff', el.label, 'From attribute');
+            // What soak-up does during SSR hydration
+            el.label = 'Handed off';
+            el.value = 'typed';
+            await frames();
+            await tick();
+            check(failures, 'label', el.label, 'Handed off');
+            check(failures, 'value', el.value, 'typed');
+        } catch (error) {
+            failures.push(`Error: ${error.message}`);
+        }
+        report(target, failures);
+    </script>
+</body>
+</html>

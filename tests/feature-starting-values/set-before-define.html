@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RoundaboutFeature starting values - set before define</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+    <sv-c id="el" sv-c-label="From attribute"></sv-c>
+    <script type="module">
+        const target = document.getElementById('target');
+        const { prepare, report, check, tick, frames } = await import('./element.js');
+        const failures = [];
+        try {
+
+            const define = await prepare('sv-c');
+            const el = document.getElementById('el');
+            el.value = 'early';
+            el.label = 'early label';
+            define();
+            await tick();
+            check(failures, 'value (beats the default)', el.value, 'early');
+            check(failures, 'label (beats the attribute)', el.label, 'early label');
+            check(failures, 'status (default still applied)', el.status, 'idle');
+        } catch (error) {
+            failures.push(`Error: ${error.message}`);
+        }
+        report(target, failures);
+    </script>
+</body>
+</html>

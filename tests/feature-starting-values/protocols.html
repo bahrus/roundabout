@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RoundaboutFeature starting values - with protocols</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+    <sv-e id="el" sv-e-label="From attribute"></sv-e>
+    <script type="module">
+        const target = document.getElementById('target');
+        const { prepare, report, check, tick, frames, waitFor } = await import('./element.js');
+        const failures = [];
+        try {
+
+            const define = await prepare('sv-e', {
+                defaultPropVals: { label: 'cfg://label', status: 'cfg://status' },
+                protocols: { cfg: key => ({ label: 'From protocol', status: 'ready' })[key] },
+            });
+            define();
+            const el = document.getElementById('el');
+            // Attribute values are still synchronous; defaults wait for assignFrom
+            check(failures, 'label, sync', el.label, 'From attribute');
+            await waitFor(() => el.statusText === 'ready');
+            check(failures, 'label, later (attribute not overwritten)', el.label, 'From attribute');
+            check(failures, 'status (resolved by the protocol)', el.status, 'ready');
+            check(failures, 'statusText (merge)', el.statusText, 'ready');
+        } catch (error) {
+            failures.push(`Error: ${error.message}`);
+        }
+        report(target, failures);
+    </script>
+</body>
+</html>

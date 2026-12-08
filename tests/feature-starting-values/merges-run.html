@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RoundaboutFeature starting values - merges triggered by defaults</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+    <sv-d id="el"></sv-d>
+    <script type="module">
+        const target = document.getElementById('target');
+        const { prepare, report, check, tick, frames, waitFor } = await import('./element.js');
+        const failures = [];
+        try {
+
+            const define = await prepare('sv-d');
+            define();
+            await waitFor(() => document.getElementById('el').statusText !== undefined);
+            check(failures, 'statusText', document.getElementById('el').statusText, 'idle');
+        } catch (error) {
+            failures.push(`Error: ${error.message}`);
+        }
+        report(target, failures);
+    </script>
+</body>
+</html>

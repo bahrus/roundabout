@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RoundaboutFeature starting values - attribute beats default</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+
+    <script type="module">
+        const target = document.getElementById('target');
+        const { prepare, report, check, tick, frames } = await import('./element.js');
+        const failures = [];
+        try {
+
+            const define = await prepare('sv-b');
+            define();
+            for (let i = 0; i < 20; i++) {
+                const el = document.createElement('sv-b');
+                el.setAttribute('sv-b-label', `attr ${i}`);
+                document.body.appendChild(el);
+                // Synchronous: applied during the upgrade, no await needed
+                check(failures, `#${i} label, sync`, el.label, `attr ${i}`);
+                check(failures, `#${i} status, sync`, el.status, 'idle');
+                await tick(10);
+                check(failures, `#${i} label, later`, el.label, `attr ${i}`);
+            }
+        } catch (error) {
+            failures.push(`Error: ${error.message}`);
+        }
+        report(target, failures);
+    </script>
+</body>
+</html>

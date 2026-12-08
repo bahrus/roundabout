@@ -19,18 +19,24 @@ export const config = {
     }
 };
 
+/** Waits until fn() returns true, or the timeout passes (the check that follows then reports the failure). */
+export async function waitFor(fn, timeout = 3000) {
+    const start = performance.now();
+    while (!fn() && performance.now() - start < timeout) await new Promise(resolve => setTimeout(resolve, 20));
+}
+
 export const tick = (ms = 100) => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Runs the label checks against a vm set up from config, returning the labels seen. */
 export async function exercise(vm) {
     const seen = [];
-    await tick();
+    await waitFor(() => vm.label === expected[0]);
     seen.push(vm.label);
     vm.btn.click();
-    await tick();
+    await waitFor(() => vm.label === expected[1]);
     seen.push(vm.label);
     vm.people = [{ name: 'Cy' }];
-    await tick();
+    await waitFor(() => vm.label === expected[2]);
     seen.push(vm.label);
     return seen;
 }

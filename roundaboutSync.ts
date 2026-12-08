@@ -175,9 +175,25 @@ function initializeInstanceStorage(vm: any, propertiesToMonitor: Set<string>, we
         // but preserve presets for read-only native accessors (getter only, no setter).
         const ownDesc = Object.getOwnPropertyDescriptor(vm, prop);
         if (ownDesc && !ownDesc.get && !ownDesc.set && !protoHasGetterOnly) {
+            // A value set before roundabout got here (on an un-upgraded element, say) is rescued:
+            // RoundaboutFeature's starting values skip it, as roundabout() does
+            if (ownDesc.value !== undefined) markRescued(vm, prop);
             delete vm[prop];
         }
     }
+}
+
+/** Same as PropagatorSetup's markRescued, inline so this path stays synchronous. */
+function markRescued(vm: any, prop: string): void {
+    if (!vm.__roundaboutRescuedProps) {
+        Object.defineProperty(vm, '__roundaboutRescuedProps', {
+            value: new Set<string>(),
+            enumerable: false,
+            writable: false,
+            configurable: true,
+        });
+    }
+    (vm.__roundaboutRescuedProps as Set<string>).add(prop);
 }
 
 function storeMetadata(vm: any, weakRefConfig: any): void {

@@ -87,24 +87,73 @@ export class RoundaboutFeature {
     constructor(hostElement: any, ctx: any, initVals?: any) {
         const customData: RoundaboutFeatureConfig = ctx.injection.customData;
         const { raConfig } = customData;
+        // Starting values are applied here, synchronously, not by roundaboutSync (which would apply them
+        // after an import, on top of anything set on the element in the meantime)
+        const { defaultPropVals, initialPropVals, ...rest } = raConfig;
 
         // Run roundaboutSync — prototype is already prepared by onAssigned
         const [vm, propagator] = roundaboutSync({
             vm: hostElement,
-            ...raConfig,
-        });
+            ...rest,
+        } as RoundaboutOptions);
 
         this._vm = vm;
         this._propagator = propagator;
 
-        // Apply parsed attribute values (from withAttrs) via assignGingerly
-        // to trigger reactive processing on initial values
-        if (initVals && Object.keys(initVals).length > 0) {
-            import('assign-gingerly/assignGingerly.js').then(({ assignGingerly }) => {
-                assignGingerly(hostElement, initVals, raConfig.assignOptions as any);
-            });
-        }
+        applyStartingValues(hostElement, raConfig, initialPropVals || defaultPropVals, initVals);
     }
+}
+
+/**
+ * Applies the config's defaults and the values parsed from attributes (withAttrs), during the constructor:
+ * - In one call, so an attribute value always beats a default for the same key.
+ * - Skipping keys set on the element before it upgraded (`__roundaboutRescuedProps`), which win.
+ * - With `protocols`, the defaults go through `assignFrom`, which is async, so they're deferred. Attribute
+ *   values never go through it (an attribute's text isn't a path) and stay synchronous.
+ */
+function applyStartingValues(
+    hostElement: any,
+    raConfig: RoundaboutOptions,
+    defaults: Record<string, any> | undefined,
+    initVals: Record<string, any> | undefined
+): void {
+    // Set before upgrade: monitored properties were moved into storage and marked rescued by roundaboutSync;
+    // unmonitored ones are still own data properties on the element
+    const rescued: Set<string> | undefined = hostElement.__roundaboutRescuedProps;
+    const setEarly = (key: string) => {
+        if (rescued?.has(key)) return true;
+        const own = Object.getOwnPropertyDescriptor(hostElement, key);
+        return !!own && 'value' in own && own.value !== undefined;
+    };
+    const keep = (obj: Record<string, any> | undefined, exclude?: Record<string, any>) => {
+        const kept: Record<string, any> = {};
+        if (!obj) return kept;
+        for (const key of Object.keys(obj)) {
+            if (setEarly(key) || (exclude && key in exclude)) continue;
+            kept[key] = obj[key];
+        }
+        return kept;
+    };
+    const attrVals = keep(initVals);
+    const assignOptions = raConfig.assignOptions as any;
+
+    if (raConfig.protocols) {
+        if (Object.keys(attrVals).length > 0) assignGingerly(hostElement, attrVals, assignOptions);
+        const deferred = keep(defaults, attrVals);
+        if (Object.keys(deferred).length > 0) {
+            import('assign-gingerly/assignFrom.js').then(({ assignFrom }) =>
+                assignFrom(hostElement, deferred, {
+                    from: hostElement,
+                    ...assignOptions,
+                    protocols: raConfig.protocols,
+                } as any)
+            );
+        }
+        return;
+    }
+
+    const vals = { ...keep(defaults), ...attrVals };
+    if (Object.keys(vals).length > 0) assignGingerly(hostElement, vals, assignOptions);
 }
 
 
