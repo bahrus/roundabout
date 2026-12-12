@@ -86,6 +86,19 @@ export async function makeRoundaboutReady<TProps = any, TActions = TProps, ETPro
         );
     }
 
+    // The processors import assign-gingerly lazily, on first use. Load it now, so the element isn't
+    // defined before its first merge can run (visible on slow networks). Their own `await import(...)`
+    // then resolves from the module map.
+    // assignFrom: merges, the on_*_assign / on_*_assignFromEvent compacts, and RoundaboutFeature's
+    // defaults when protocols is set. Preloaded for any compacts, to keep the check simple.
+    if (config.merges || config.compacts || config.protocols) {
+        importPromises.push(import('assign-gingerly/assignFrom.js').then(() => {}));
+    }
+    // assignGingerly: compacts, actions, handlers and infractions (assignFrom imports it too)
+    if (config.compacts || config.actions || config.handlers || (config as any).infractions) {
+        importPromises.push(import('assign-gingerly/assignGingerly.js').then(() => {}));
+    }
+
     // Data pipes in assignOptions need assign-gingerly's dataPipes module before any sync assignFrom runs
     if (config.assignOptions) {
         importPromises.push(

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RoundaboutFeature - assignFrom preloaded before define</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div id="target">Testing...</div>
+    <sv-f id="el"></sv-f>
+    <script type="module">
+        // The spec holds back assign-gingerly/assignFrom.js. The merge (status → statusText) needs it,
+        // so its result must be there almost as soon as the element is defined: makeRoundaboutReady
+        // should have loaded it before letting the page define the element.
+        const target = document.getElementById('target');
+        const { prepare, report, check, tick } = await import('./element.js');
+        const failures = [];
+        try {
+            const define = await prepare('sv-f');
+            define();
+            await customElements.whenDefined('sv-f');
+            await tick(50);
+            check(failures, 'statusText 50ms after define', document.getElementById('el').statusText, 'idle');
+        } catch (error) {
+            failures.push(`Error: ${error.message}`);
+        }
+        report(target, failures);
+    </script>
+</body>
+</html>
