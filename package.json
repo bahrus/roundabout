@@ -26,7 +26,7 @@
     "assign-gingerly": "0.0.114"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "spa-ssi": "0.0.32"
   }
 }
